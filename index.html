@@ -16,7 +16,6 @@
     .result{margin-top:18px;padding:16px;border-radius:12px;background:#091321;border:1px solid var(--line);min-height:58px;white-space:pre-wrap;overflow-wrap:anywhere}.result strong{color:var(--accent)}.muted{color:var(--muted)}.note{font-size:13px;color:var(--muted);margin:14px 0 0}.footer{text-align:center;color:var(--muted);font-size:12px;padding:22px 4px}.status{color:var(--good)}a{color:var(--accent)}
     @media(max-width:520px){main{padding-top:28px}.actions button{width:100%;margin-top:8px}}
   </style>
-  <script src="https://cdn.jsdelivr.net/npm/libphonenumber-js@1.13.18/bundle/libphonenumber-max.js"></script>
 </head>
 <body>
 <main>
@@ -46,13 +45,13 @@
 <script>
   const numberForm = document.getElementById('numberForm');
   const numberResult = document.getElementById('numberResult');
-  numberForm.addEventListener('submit', (event) => {
+  numberForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     const raw = document.getElementById('phone').value.trim();
     if (!raw) { numberResult.textContent = 'Enter a phone number first.'; return; }
     try {
-      if (!window.libphonenumber) throw new Error('The number-checking library did not load. Check your internet connection and refresh.');
-      const parsed = libphonenumber.parsePhoneNumber(raw, { extract: false });
+      const { parsePhoneNumberFromString } = await import('https://esm.sh/libphonenumber-js@1.13.18/max');
+      const parsed = parsePhoneNumberFromString(raw, { extract: false });
       if (!parsed) {
         numberResult.textContent = 'That number could not be parsed. Enter a complete international number, including its + country code.';
         return;
