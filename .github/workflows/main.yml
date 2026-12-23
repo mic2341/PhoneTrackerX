@@ -69,12 +69,17 @@ jobs:
           echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
           find "$ANDROID_HOME" -name aidl -type f 2>/dev/null || true
           find "$HOME/.buildozer/android" -name aidl -type f 2>/dev/null || true
-
       - name: Prepare Buildozer SDK
         run: |
           BUILDOZER_SDK="$HOME/.buildozer/android/platform/android-sdk"
           mkdir -p "$BUILDOZER_SDK"
           cp -a "$ANDROID_HOME/." "$BUILDOZER_SDK/"
+
+          mkdir -p "$BUILDOZER_SDK/tools/bin"
+          ln -sf "$BUILDOZER_SDK/cmdline-tools/16.0/bin/sdkmanager" \
+            "$BUILDOZER_SDK/tools/bin/sdkmanager"
+
+          test -x "$BUILDOZER_SDK/tools/bin/sdkmanager"
           test -x "$BUILDOZER_SDK/build-tools/35.0.0/aidl"
 
       - name: Build Android APK
