@@ -33,9 +33,42 @@ jobs:
           path: |
             ~/.buildozer
             .buildozer
-          key: buildozer-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
+          key: buildozer-v2-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
           restore-keys: |
-            buildozer-${{ runner.os }}-
+            buildozer-v2-${{ runner.os }}-
+
+      - name: Install Android SDK build-tools and expose aidl
+        run: |
+          SDK_ROOT="$HOME/.buildozer/android/platform/android-sdk"
+          mkdir -p "$SDK_ROOT"
+
+          # Let buildozer bootstrap cmdline-tools if missing
+          buildozer android SDK || true
+
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER=$(find "$SDK_ROOT" -name "sdkmanager" -type f 2>/dev/null | head -n 1 || true)
+          fi
+
+          if [ -n "$SDKMANAGER" ] && [ -x "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses || true
+            yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" \
+              "platform-tools" \
+              "platforms;android-34" \
+              "build-tools;34.0.0" \
+              "build-tools;33.0.2" || true
+          fi
+
+          AIDL_BIN=$(find "$SDK_ROOT/build-tools" -name "aidl" -type f 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$AIDL_BIN" ]; then
+            AIDL_DIR=$(dirname "$AIDL_BIN")
+            echo "Found aidl: $AIDL_BIN"
+            echo "$AIDL_DIR" >> "$GITHUB_PATH"
+            [ -d "$SDK_ROOT/platform-tools" ] && echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          else
+            echo "WARNING: aidl still not found under $SDK_ROOT/build-tools"
+            ls -la "$SDK_ROOT" "$SDK_ROOT/build-tools" 2>/dev/null || true
+          fi
 
       - name: Build Android APK
         run: buildozer -v android debug
