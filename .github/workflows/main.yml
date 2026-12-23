@@ -1,98 +1,63 @@
 
-name: Build Android APK
+name: Build PhoneTrackX Android APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-22.04
+    timeout-minutes: 90
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Set up JDK 17
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
-          distribution: "temurin"
-          java-version: "17"
+          distribution: temurin
+          java-version: '17'
 
-      - name: Install Buildozer system dependencies
+      - name: Install system dependencies
         run: |
-          set -e
-          sudo apt-get update --fix-missing
-          sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev cmake libffi-dev libssl-dev build-essential curl
-          python -m pip install "Cython<3" buildozer
+          sudo apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30
+          sudo apt-get install -y \
+            git zip unzip curl \
+            build-essential \
+            python3-pip python3-venv \
+            autoconf automake libtool \
+            pkg-config \
+            zlib1g-dev libffi-dev libssl-dev \
+            libncurses-dev cmake
 
-      - name: Cache Buildozer SDK, NDK, and builds
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.buildozer
-            .buildozer
-          key: buildozer-v7-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
-          restore-keys: |
-            buildozer-v7-${{ runner.os }}-
-
-      - name: Install Android SDK cmdline-tools, build-tools, and aidl
+      - name: Set up Python environment
         run: |
-          set -e
-          export JAVA_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
-          export PATH="$JAVA_HOME/bin:$PATH"
-          java -version
+          python3 -m venv .venv
+          source .venv/bin/activate
+          python -m pip install --upgrade pip setuptools wheel
+          pip install buildozer cython==0.29.36
 
-          SDK_ROOT="$HOME/.buildozer/android/platform/android-sdk"
-          mkdir -p "$SDK_ROOT/cmdline-tools"
-
-          if [ ! -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
-            ZIP_URL="https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
-            curl -fsSL "$ZIP_URL" -o /tmp/cmdline-tools.zip
-            unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-extract
-            mv /tmp/cmdline-extract/cmdline-tools "$SDK_ROOT/cmdline-tools/latest"
-            rm -rf /tmp/cmdline-tools.zip /tmp/cmdline-extract
-          fi
-
-          mkdir -p "$SDK_ROOT/tools/bin"
-          ln -sf "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "$SDK_ROOT/tools/bin/sdkmanager"
-
-          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses || true
-
-          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" \
-            "platform-tools" \
-            "platforms;android-34" \
-            "build-tools;34.0.0"
-
-          echo "--- SDK contents ---"
-          ls -la "$SDK_ROOT" || true
-
-          echo "--- build-tools contents ---"
-          ls -la "$SDK_ROOT/build-tools"/* 2>/dev/null || true
-
-          AIDL_BIN=$(find "$SDK_ROOT/build-tools" -name "aidl" -type f 2>/dev/null | sort -V | tail -n 1 || true)
-
-          echo "AIDL_BIN=$AIDL_BIN"
-          test -n "$AIDL_BIN"
-
-          echo "$(dirname "$AIDL_BIN")" >> "$GITHUB_PATH"
-          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+      - name: Check Buildozer installation
+        run: |
+          source .venv/bin/activate
+          buildozer --version
 
       - name: Build Android APK
-        env:
-          JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
         run: |
-          buildozer -v android debug
+          source .venv/bin/activate
+          buildozer android debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: android-apk
+          name: PhoneTrackX-Android-APK
           path: bin/*.apk
           if-no-files-found: error
+          retention-days: 14
