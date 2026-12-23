@@ -1,4 +1,4 @@
-
+ 
 [app]
 title = Phone TrackerX
 package.name = phonetrackerx
@@ -20,8 +20,11 @@ fullscreen = 0
 android.archs = arm64-v8a
 android.accept_sdk_license = True
 
+# Pin python-for-android to a Python 3.11-compatible revision.
+# The newer develop revision was selecting Python 3.14 and failed
+# while compiling preadv/pwritev for Android.
 p4a.branch = develop
-p4a.commit = 9562d1b4f306d0af1e76991c711114010dea4152
+p4a.commit = 3762c88c56e3443efb8eba2a02a2604b680240fd
 
 [buildozer]
 log_level = 2
