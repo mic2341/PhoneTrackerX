@@ -37,7 +37,10 @@ jobs:
           restore-keys: |
             buildozer-${{ runner.os }}-
 
-      - name: Ensure Android SDK build-tools and aidl are on PATH
+     SDK_ROOT="$HOME/.buildozer/android/platform/android-sdk"
+yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" "build-tools;34.0.0" "platforms;android-34"
+
+      name: Ensure Android SDK build-tools and aidl are on PATH
         run: |
           SDK_ROOT="$HOME/.buildozer/android/platform/android-sdk"
           SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
