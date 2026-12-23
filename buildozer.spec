@@ -16,6 +16,10 @@ fullscreen = 0
 android.archs = arm64-v8a, armeabi-v7a
 android.accept_sdk_license = True
 
+# Pin python-for-android to the fixed version
+p4a.branch = develop
+p4a.commit = 9562d1b4f306d0af1e76991c711114010dea4152
+
 [buildozer]
 log_level = 2
 warn_on_root = 1
