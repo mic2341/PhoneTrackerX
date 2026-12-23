@@ -48,7 +48,21 @@ jobs:
         run: |
           source .venv/bin/activate
           buildozer --version
+      - name: Diagnose Android SDK and AIDL
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          echo "Checking GitHub Android SDK:"
+          find "$ANDROID_HOME" -name aidl -type f 2>/dev/null || true
+          echo "Checking Buildozer Android SDK:"
+          find "$HOME/.buildozer/android" -name aidl -type f 2>/dev/null || true
 
+      - name: Build APK
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install buildozer cython==0.29.36
+          .venv/bin/buildozer android debug
       - name: Build Android APK
         run: |
           source .venv/bin/activate
