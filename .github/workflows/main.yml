@@ -113,6 +113,8 @@ jobs:
         run: |
           set -euo pipefail
           source .venv/bin/activate
+          HOSTPYTHON_EXTS="$HOME/.buildozer/android/platform/build-arm64-v8a/build/other_builds/hostpython3/desktop/hostpython3/native-build/build/lib.linux-x86_64-3.11"
+          export PYTHONPATH="$HOSTPYTHON_EXTS${PYTHONPATH:+:$PYTHONPATH}"
           buildozer -v android debug
 
       - name: Upload APK
