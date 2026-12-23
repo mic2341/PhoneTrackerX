@@ -28,7 +28,7 @@ jobs:
           set -e
           sudo apt-get update --fix-missing
           sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev cmake libffi-dev libssl-dev build-essential curl
-          python -m pip install "pip==23.3.2"
+          python -m pip install "Cython<3" buildozer
 python -m pip install "cython<3" buildozerdozer
 
       - name: Cache Buildozer SDK, NDK, and builds
