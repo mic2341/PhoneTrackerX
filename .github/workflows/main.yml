@@ -1,4 +1,3 @@
-
 name: Build PhoneTrackX Android APK
 
 on:
@@ -24,6 +23,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
@@ -33,6 +33,7 @@ jobs:
             "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0"
+
       - name: Install system dependencies
         run: |
           sudo apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30
@@ -67,12 +68,14 @@ jobs:
           fi
           echo "Checking Buildozer Android SDK:"
           find "$HOME/.buildozer/android" -name aidl -type f 2>/dev/null || true
+
       - name: Prepare Buildozer SDK
         run: |
           BUILDOZER_SDK="$HOME/.buildozer/android/platform/android-sdk"
           mkdir -p "$BUILDOZER_SDK"
           cp -a "$ANDROID_HOME/." "$BUILDOZER_SDK/"
           test -x "$BUILDOZER_SDK/build-tools/35.0.0/aidl"
+
       - name: Build Android APK
         run: |
           source .venv/bin/activate
