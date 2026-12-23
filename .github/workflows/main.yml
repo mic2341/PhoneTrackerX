@@ -26,22 +26,20 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
 
-      - name: Accept Android SDK licences
-        run: yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses
-
-      - name: Install stable Android SDK packages
+      - name: Install Android SDK packages
         run: |
-          sdkmanager --sdk_root="$ANDROID_HOME" --install \
+          set -e
+          sdkmanager --install \
             "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0"
 
+          yes | sdkmanager --licenses
+
       - name: Install system dependencies
         run: |
-          sudo apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30
+          sudo apt-get update
           sudo apt-get install -y \
             git zip unzip curl \
             build-essential \
@@ -55,37 +53,64 @@ jobs:
         run: |
           python3 -m venv .venv
           source .venv/bin/activate
-          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install --upgrade pip wheel
           pip install buildozer cython==0.29.36
 
-      - name: Check Buildozer installation
+      - name: Check Buildozer
         run: |
           source .venv/bin/activate
           buildozer --version
+          java -version
 
-      - name: Diagnose Android SDK and AIDL
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
-          find "$ANDROID_HOME" -name aidl -type f 2>/dev/null || true
-          find "$HOME/.buildozer/android" -name aidl -type f 2>/dev/null || true
       - name: Prepare Buildozer SDK
+        shell: bash
         run: |
+          set -euo pipefail
+
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           BUILDOZER_SDK="$HOME/.buildozer/android/platform/android-sdk"
+
+          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" \
+            -type f -name sdkmanager -print -quit)
+
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "ERROR: sdkmanager not found"
+            find "$SDK_ROOT" -name sdkmanager
+            exit 1
+          fi
+
           mkdir -p "$BUILDOZER_SDK"
-          cp -a "$ANDROID_HOME/." "$BUILDOZER_SDK/"
+          cp -a "$SDK_ROOT/." "$BUILDOZER_SDK/"
+
+          SDKMANAGER_REL="${SDKMANAGER#"$SDK_ROOT"/}"
 
           mkdir -p "$BUILDOZER_SDK/tools/bin"
-          ln -sf "$BUILDOZER_SDK/cmdline-tools/16.0/bin/sdkmanager" \
+
+          ln -sfn \
+            "$BUILDOZER_SDK/$SDKMANAGER_REL" \
             "$BUILDOZER_SDK/tools/bin/sdkmanager"
+
+          AVDMANAGER="$(dirname "$SDKMANAGER")/avdmanager"
+
+          if [ -x "$AVDMANAGER" ]; then
+            AVDMANAGER_REL="${AVDMANAGER#"$SDK_ROOT"/}"
+            ln -sfn \
+              "$BUILDOZER_SDK/$AVDMANAGER_REL" \
+              "$BUILDOZER_SDK/tools/bin/avdmanager"
+          fi
 
           test -x "$BUILDOZER_SDK/tools/bin/sdkmanager"
           test -x "$BUILDOZER_SDK/build-tools/35.0.0/aidl"
+          test -d "$BUILDOZER_SDK/platforms/android-35"
+
+          echo "Android SDK ready!"
+          "$BUILDOZER_SDK/tools/bin/sdkmanager" --version
 
       - name: Build Android APK
         run: |
+          set -euo pipefail
           source .venv/bin/activate
-          buildozer android debug
+          buildozer -v android debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
